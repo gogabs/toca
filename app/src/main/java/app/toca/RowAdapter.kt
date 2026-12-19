@@ -21,7 +21,7 @@ data class Row(
     val groupKey: String?,
 )
 
-class RowAdapter(private val onClick: (Row) -> Unit) : ListAdapter<Row, RowAdapter.VH>(Diff) {
+class RowAdapter(private val onClick: (Row) -> Unit, private val onLongClick: ((Row) -> Unit)? = null) : ListAdapter<Row, RowAdapter.VH>(Diff) {
 
     var playingId: String? = null
         set(value) {
@@ -52,6 +52,7 @@ class RowAdapter(private val onClick: (Row) -> Unit) : ListAdapter<Row, RowAdapt
         val ctx = h.itemView.context
         h.itemView.contentDescription = row.spoken
         h.itemView.setOnClickListener { onClick(row) }
+        h.itemView.setOnLongClickListener(onLongClick?.let { f -> View.OnLongClickListener { f(row); true } })
         ViewCompat.setStateDescription(h.itemView, if (isPlaying) ctx.getString(R.string.now_playing_suffix) else null)
     }
 

@@ -6,6 +6,7 @@ plugins {
 }
 
 val media3 = "1.9.0"
+val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 
 android {
     namespace = "app.toca"
@@ -15,8 +16,8 @@ android {
         applicationId = "app.toca"
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = ciRun + 100
+        versionName = "1.2.$ciRun"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

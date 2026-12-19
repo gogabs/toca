@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, backCallback)
 
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) { handleIntent(intent); applyNav(intent) }
         loadLibrary()
     }
 
@@ -150,6 +150,19 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+        applyNav(intent)
+    }
+
+    /** Atalhos vindos da tela inicial: aba a abrir e/ou ação (link, escolher arquivos). */
+    private fun applyNav(i: Intent?) {
+        val t = i?.getIntExtra(EXTRA_TAB, -1) ?: -1
+        if (t in 0..3) tabs.getTabAt(t)?.select()
+        when (i?.getStringExtra(EXTRA_ACTION)) {
+            "link" -> showLinkDialog()
+            "pick" -> pickLauncher.launch(arrayOf("*/*"))
+        }
+        i?.removeExtra(EXTRA_TAB)
+        i?.removeExtra(EXTRA_ACTION)
     }
 
     override fun onStart() {
@@ -554,5 +567,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setIfChanged(tv: TextView, s: String) {
         if (tv.text.toString() != s) tv.text = s
+    }
+
+    companion object {
+        const val EXTRA_TAB = "tab"
+        const val EXTRA_ACTION = "action"
     }
 }
