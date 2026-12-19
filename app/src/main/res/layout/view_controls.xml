@@ -201,4 +201,13 @@
             android:paddingEnd="4dp"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/btnSubs"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minHeight="56dp"
+        android:textSize="13sp" />
 </LinearLayout>

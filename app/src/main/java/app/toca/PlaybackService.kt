@@ -9,6 +9,8 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -20,6 +22,8 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.Executors
 
 /**
  * Dono do player. Roda como serviço em primeiro plano (notificação de mídia),
@@ -30,6 +34,8 @@ class PlaybackService : MediaSessionService() {
     private var exo: ExoPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var sleepRunnable: Runnable? = null
+    private var cues: CueReader? = null
+    private val subsIo = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
 
     override fun onCreate() {
         super.onCreate()
@@ -52,7 +58,21 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         exo = player
+        val reader = CueReader(this, player)
+        cues = reader
         player.addListener(object : Player.Listener {
+            override fun onCues(cueGroup: CueGroup) {
+                reader.onCue(cueGroup.cues.mapNotNull { it.text?.toString() }.joinToString("\n").trim())
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying && player.playbackState != Player.STATE_BUFFERING) reader.clear()
+            }
+
+            override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) reader.clear()
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 // Arquivo que não toca: avisa e segue pro próximo em vez de travar a fila.
                 Toast.makeText(applicationContext, R.string.skip_unsupported, Toast.LENGTH_SHORT).show()
@@ -90,6 +110,9 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        cues?.release()
+        cues = null
+        subsIo.shutdown()
         session?.run {
             player.release()
             release()
@@ -144,6 +167,13 @@ class PlaybackService : MediaSessionService() {
                 .build()
             return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
         }
+
+        /** Anexa legendas .srt/.vtt/.ass com o mesmo nome do arquivo, se houver. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = subsIo.submit<List<MediaItem>> { Subtitles.attach(this@PlaybackService, mediaItems) }
 
         override fun onCustomCommand(
             session: MediaSession,

@@ -218,4 +218,17 @@
     <string name="voices_error_fmt">Erro na voz neural: %1$s</string>
     <string name="voices_notif_channel">Download de vozes</string>
     <string name="voices_notif_fmt">Baixando voz: %1$s</string>
+    <string name="subs_none">Legendas: nenhuma neste arquivo</string>
+    <string name="subs_off">Legendas: desligadas</string>
+    <string name="subs_show">Legendas: na tela</string>
+    <string name="subs_speak">Legendas: lidas em voz alta</string>
+    <string name="subs_both">Legendas: na tela e em voz alta</string>
+    <string name="subs_title">Legendas</string>
+    <string name="subs_opt_show">Mostrar na tela</string>
+    <string name="subs_opt_speak">Ler em voz alta (com a voz do leitor de livros)</string>
+    <string name="subs_permission">Permitir acesso às legendas</string>
+    <string name="subs_permission_title">Acesso aos arquivos de legenda</string>
+    <string name="subs_permission_msg">O Toca acha sozinho um .srt com o mesmo nome do áudio ou vídeo. Pra ler esses arquivos, o Android exige a permissão "Acesso a todos os arquivos". Ative o Toca na próxima tela. Vale a partir da próxima vez que a faixa for tocada.</string>
+    <string name="subs_permission_go">Abrir configuração</string>
+    <string name="subs_ok">OK</string>
 </resources>

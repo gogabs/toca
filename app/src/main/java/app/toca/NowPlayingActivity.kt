@@ -1,5 +1,6 @@
 package app.toca
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -22,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.text.CueGroup
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.ui.PlayerView
@@ -52,6 +54,8 @@ class NowPlayingActivity : AppCompatActivity() {
     private lateinit var btnSleep: Button
     private lateinit var art: ImageView
     private lateinit var video: PlayerView
+    private lateinit var subtitle: TextView
+    private lateinit var btnSubs: Button
 
     private var dragging = false
     private var lastArtKey: Any? = null
@@ -64,6 +68,7 @@ class NowPlayingActivity : AppCompatActivity() {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = render()
+        override fun onCues(cueGroup: CueGroup) = showCues(cueGroup)
     }
 
     private val ticker = object : Runnable {
@@ -94,6 +99,10 @@ class NowPlayingActivity : AppCompatActivity() {
         btnSleep = findViewById(R.id.btnSleep)
         art = findViewById(R.id.art)
         video = findViewById(R.id.video)
+        subtitle = findViewById(R.id.subtitle)
+        btnSubs = findViewById(R.id.btnSubs)
+        video.subtitleView?.visibility = View.GONE   // a legenda é desenhada no nosso próprio texto
+        btnSubs.setOnClickListener { showSubsDialog() }
 
         btnPlay.setOnClickListener { c?.togglePlay() }
         findViewById<View>(R.id.btnNext).setOnClickListener { c?.seekToNext() }
@@ -147,12 +156,18 @@ class NowPlayingActivity : AppCompatActivity() {
             c?.removeListener(listener)
             c = ctrl
             ctrl.addListener(listener)
+            showCues(ctrl.currentCues)
             // Garante que o vídeo volte a decodificar se foi desligado ao sair da tela.
             ctrl.trackSelectionParameters = ctrl.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
             render()
         }
         handler.post(ticker)
+        // Primeira vez no player sem a permissão: explica uma vez por que ela é útil.
+        if (!Subtitles.canReadAll() && !subsPrefs().getBoolean("asked", false)) {
+            subsPrefs().edit().putBoolean("asked", true).apply()
+            askAllFiles()
+        }
     }
 
     override fun onStop() {
@@ -231,6 +246,7 @@ class NowPlayingActivity : AppCompatActivity() {
         btnSpeed.text = getString(R.string.speed_fmt, sp)
         btnSpeed.contentDescription = getString(R.string.speed_cd, sp)
         updateSleepLabel()
+        updateSubsLabel()
         tick()
         updateSeekDescription(false)
     }
@@ -310,6 +326,69 @@ class NowPlayingActivity : AppCompatActivity() {
                 ),
             )
         }
+    }
+
+    // ---- Legendas ----------------------------------------------------------------------
+
+    private fun subsPrefs() = getSharedPreferences(CueReader.PREFS, 0)
+
+    private fun showCues(group: CueGroup) {
+        val text = group.cues.mapNotNull { it.text }.joinToString("\n").trim()
+        val show = subsPrefs().getBoolean(CueReader.KEY_SHOW, true)
+        subtitle.text = text
+        subtitle.visibility = if (show && text.isNotEmpty()) View.VISIBLE else View.GONE
+        // Sem a leitura em voz alta ligada, deixa o TalkBack anunciar as falas.
+        val speak = subsPrefs().getBoolean(CueReader.KEY_SPEAK, false)
+        subtitle.accessibilityLiveRegion = if (show && !speak) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+    }
+
+    private fun hasSubs(): Boolean = c?.currentTracks?.groups?.any { it.type == C.TRACK_TYPE_TEXT } == true
+
+    private fun updateSubsLabel() {
+        val show = subsPrefs().getBoolean(CueReader.KEY_SHOW, true)
+        val speak = subsPrefs().getBoolean(CueReader.KEY_SPEAK, false)
+        val text = getString(
+            when {
+                !hasSubs() -> R.string.subs_none
+                show && speak -> R.string.subs_both
+                show -> R.string.subs_show
+                speak -> R.string.subs_speak
+                else -> R.string.subs_off
+            },
+        )
+        if (btnSubs.text.toString() != text) btnSubs.text = text
+    }
+
+    private fun showSubsDialog() {
+        val p = subsPrefs()
+        val checked = booleanArrayOf(p.getBoolean(CueReader.KEY_SHOW, true), p.getBoolean(CueReader.KEY_SPEAK, false))
+        val b = AlertDialog.Builder(this)
+            .setTitle(R.string.subs_title)
+            .setMultiChoiceItems(arrayOf(getString(R.string.subs_opt_show), getString(R.string.subs_opt_speak)), checked) { _, which, on ->
+                p.edit().putBoolean(if (which == 0) CueReader.KEY_SHOW else CueReader.KEY_SPEAK, on).apply()
+                c?.let { showCues(it.currentCues) }
+                updateSubsLabel()
+            }
+            .setPositiveButton(R.string.subs_ok, null)
+        if (!Subtitles.canReadAll()) b.setNeutralButton(R.string.subs_permission) { _, _ -> askAllFiles() }
+        b.show()
+    }
+
+    private fun askAllFiles() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.subs_permission_title)
+            .setMessage(R.string.subs_permission_msg)
+            .setPositiveButton(R.string.subs_permission_go) { _, _ ->
+                val tries = listOf(
+                    Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")),
+                    Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                )
+                for (i in tries) {
+                    try { startActivity(i); return@setPositiveButton } catch (_: Exception) {}
+                }
+            }
+            .setNegativeButton(R.string.voices_close, null)
+            .show()
     }
 
     // ---- Timer de dormir -------------------------------------------------------------

@@ -103,4 +103,5 @@ dependencies {
         exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
     }
     testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.media3:media3-test-utils-robolectric:$media3")
 }
