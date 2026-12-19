@@ -76,6 +76,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_voices -> { startActivity(Intent(this, VoicesActivity::class.java)); true }
         R.id.action_update -> { UpdateUi.check(this, silent = false); true }
         R.id.action_token -> { UpdateUi.tokenDialog(this); true }
         else -> super.onOptionsItemSelected(item)

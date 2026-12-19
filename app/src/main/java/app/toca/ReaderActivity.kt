@@ -226,36 +226,48 @@ class ReaderActivity : AppCompatActivity() {
         probe = TextToSpeech(applicationContext) { status ->
             runOnUiThread {
                 val p = probe
-                if (isDestroyed || p == null || status != TextToSpeech.SUCCESS) return@runOnUiThread
-                val lang = ReaderState.book?.language?.takeIf { it.isNotBlank() }?.let { Locale.forLanguageTag(it).language }
-                val voices: List<Voice> = try { p.voices?.toList().orEmpty() } catch (_: Exception) { emptyList() }
-                val sorted = voices.sortedWith(
-                    compareBy<Voice>({ lang != null && it.locale.language != lang }, { it.isNetworkConnectionRequired }, { -it.quality }, { it.name }),
-                )
-                val labels = ArrayList<String>()
-                labels += getString(R.string.reader_voice_auto)
-                sorted.forEach { labels += describe(it) }
-                labels += getString(R.string.reader_voice_manage)
-                if (sorted.isEmpty()) Toast.makeText(this, R.string.reader_voice_none, Toast.LENGTH_SHORT).show()
-                val curName = prefs().getString("voice", "") ?: ""
-                val cur = if (curName.isBlank()) 0 else sorted.indexOfFirst { it.name == curName }.let { if (it < 0) 0 else it + 1 }
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.reader_voice_title)
-                    .setSingleChoiceItems(labels.toTypedArray(), cur) { d, which ->
-                        d.dismiss()
-                        when {
-                            which == labels.lastIndex -> openVoiceSettings()
-                            else -> {
-                                prefs().edit().putString("voice", if (which == 0) "" else sorted[which - 1].name).apply()
-                                if (ReaderState.speaking) ReaderService.send(this, ReaderService.ACTION_VOICE)
-                            }
-                        }
-                    }
-                    .show()
+                if (isDestroyed || p == null) return@runOnUiThread
+                val voices: List<Voice> = if (status != TextToSpeech.SUCCESS) emptyList() else
+                    try { p.voices?.toList().orEmpty() } catch (_: Exception) { emptyList() }
                 p.shutdown()
                 probe = null
+                buildVoiceDialog(voices)
             }
         }
+    }
+
+    /** Lista: vozes neurais baixadas, depois as do sistema, e os atalhos para baixar/gerenciar. */
+    private fun buildVoiceDialog(voices: List<Voice>) {
+        val lang = ReaderState.book?.language?.takeIf { it.isNotBlank() }?.let { Locale.forLanguageTag(it).language }
+        val sorted = voices.sortedWith(
+            compareBy<Voice>({ lang != null && it.locale.language != lang }, { it.isNetworkConnectionRequired }, { -it.quality }, { it.name }),
+        )
+        val neural = VoiceStore.installed(this).flatMap { m -> m.voices.map { NeuralVoice(m, it.sid) } }
+        val labels = ArrayList<String>()
+        val keys = ArrayList<String?>()   // valor salvo em "voice"; null = ação
+        neural.forEach { labels += it.label; keys += it.key }
+        labels += getString(R.string.reader_voice_auto); keys += ""
+        sorted.forEach { labels += getString(R.string.reader_voice_system_prefix, describe(it)); keys += it.name }
+        val getNeural = labels.size
+        labels += getString(R.string.reader_voice_get_neural); keys += null
+        val manage = labels.size
+        labels += getString(R.string.reader_voice_manage); keys += null
+        val curKey = prefs().getString("voice", "") ?: ""
+        val cur = keys.indexOf(curKey).let { if (it < 0) keys.indexOf("") else it }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.reader_voice_title)
+            .setSingleChoiceItems(labels.toTypedArray(), cur) { d, which ->
+                d.dismiss()
+                when (which) {
+                    getNeural -> startActivity(Intent(this, VoicesActivity::class.java))
+                    manage -> openVoiceSettings()
+                    else -> {
+                        prefs().edit().putString("voice", keys[which]).apply()
+                        if (ReaderState.speaking) ReaderService.send(this, ReaderService.ACTION_VOICE)
+                    }
+                }
+            }
+            .show()
     }
 
     private fun describe(v: Voice): String {

@@ -24,10 +24,10 @@ import androidx.core.app.NotificationCompat
 import java.util.Locale
 
 /**
- * Lê o livro em voz alta com o mecanismo de voz do Android (TTS), em primeiro plano,
- * com notificação e controles. Funciona com a tela apagada.
+ * Lê o livro em voz alta, em primeiro plano, com notificação e controles. Funciona com a tela apagada.
+ * Usa o mecanismo de voz do Android (TTS) ou, se escolhida, uma voz neural offline ([NeuralSpeaker]).
  */
-class ReaderService : Service() {
+class ReaderService : Service(), NeuralSpeaker.Listener {
     private val main = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -41,6 +41,7 @@ class ReaderService : Service() {
     private var sleepRunnable: Runnable? = null
     private var idleStop: Runnable? = null
     private var foreground = false
+    private var neural: NeuralSpeaker? = null
 
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { pause() }
@@ -55,7 +56,7 @@ class ReaderService : Service() {
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         tts = TextToSpeech(applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) onTtsReady() else {
+            if (status == TextToSpeech.SUCCESS) onTtsReady() else if (neuralVoice() == null) {
                 ReaderState.speaking = false
                 ReaderState.notifyChanged()
                 stopSelf()
@@ -87,10 +88,10 @@ class ReaderService : Service() {
         when (action) {
             ACTION_PLAY -> {
                 intent.getIntExtra(EXTRA_PARA, -1).takeIf { it >= 0 }?.let { ReaderState.para = it }
-                if (ttsReady) play() else pendingPlay = true
+                if (canSpeak()) play() else pendingPlay = true
             }
             ACTION_PAUSE -> pause()
-            ACTION_TOGGLE -> if (wantPlaying) pause() else if (ttsReady) play() else pendingPlay = true
+            ACTION_TOGGLE -> if (wantPlaying) pause() else if (canSpeak()) play() else pendingPlay = true
             ACTION_NEXT_PARA -> skipPara(+1)
             ACTION_PREV_PARA -> skipPara(-1)
             ACTION_NEXT_CH -> skipChapter(+1)
@@ -106,6 +107,7 @@ class ReaderService : Service() {
         main.removeCallbacksAndMessages(null)
         try { unregisterReceiver(noisy) } catch (_: Exception) {}
         tts?.stop(); tts?.shutdown(); tts = null
+        neural?.release(); neural = null
         abandonFocus()
         releaseWake()
         ReaderState.speaking = false
@@ -129,8 +131,7 @@ class ReaderService : Service() {
     private fun pause() {
         wantPlaying = false
         resumeAfterFocus = false
-        gen++
-        tts?.stop()
+        halt()
         ReaderState.speaking = false
         releaseWake()
         abandonFocus()
@@ -144,8 +145,7 @@ class ReaderService : Service() {
 
     private fun stopAll() {
         wantPlaying = false
-        gen++
-        tts?.stop()
+        halt()
         ReaderState.save(this)
         ReaderState.speaking = false
         ReaderState.notifyChanged()
@@ -156,11 +156,36 @@ class ReaderService : Service() {
 
     private fun restartIfPlaying() { if (wantPlaying) speakCurrent() }
 
+    /** Para qualquer fala em andamento, de qualquer mecanismo. */
+    private fun halt() {
+        gen++
+        tts?.stop()
+        neural?.stop()
+    }
+
+    private fun neuralVoice(): NeuralVoice? =
+        NeuralVoice.parse(getSharedPreferences("reader", 0).getString("voice", ""))
+            ?.takeIf { VoiceStore.isInstalled(this, it.model) }
+
+    private fun canSpeak() = ttsReady || neuralVoice() != null
+
     private fun speakCurrent() {
-        val t = tts ?: return
         val paras = ReaderState.paragraphs
         val i = ReaderState.para
         if (paras.isEmpty() || i >= paras.size) { advanceChapter(); return }
+        val voice = neuralVoice()
+        if (voice != null) {
+            tts?.stop()
+            val myGen = ++gen
+            val n = neural ?: NeuralSpeaker(applicationContext, this).also { neural = it }
+            n.start(myGen, voice, paras, i, ReaderState.rate)
+            ReaderState.save(this)
+            ReaderState.notifyChanged()
+            updateNotification()
+            return
+        }
+        neural?.stop()
+        val t = tts ?: return
         val myGen = ++gen
         val chunks = chunk(paras[i], minOf(TextToSpeech.getMaxSpeechInputLength() - 100, 3000))
         chunks.forEachIndexed { k, c ->
@@ -187,6 +212,31 @@ class ReaderService : Service() {
         }
     }
 
+    // ---- Retornos da voz neural (chegam em outras threads) -------------------------------------
+
+    override fun onParaStart(gen: Int, para: Int) {
+        main.post {
+            if (gen != this.gen || !wantPlaying) return@post
+            if (para != ReaderState.para) {
+                ReaderState.para = para
+                ReaderState.save(this)
+                ReaderState.notifyChanged()
+            }
+        }
+    }
+
+    override fun onEnd(gen: Int) {
+        main.post { if (gen == this.gen && wantPlaying) advanceChapter() }
+    }
+
+    override fun onError(gen: Int, message: String) {
+        main.post {
+            if (gen != this.gen) return@post
+            android.widget.Toast.makeText(this, getString(R.string.voices_error_fmt, message), android.widget.Toast.LENGTH_LONG).show()
+            pause()
+        }
+    }
+
     private fun skipPara(delta: Int) {
         val n = ReaderState.para + delta
         when {
@@ -200,8 +250,7 @@ class ReaderService : Service() {
     private fun skipChapter(delta: Int, toEnd: Boolean = false) {
         val target = ReaderState.chapter + delta
         if (target < 0 || target >= ReaderState.chapterCount()) return
-        gen++
-        tts?.stop()
+        halt()
         ReaderState.goChapter(this, target, 0) {
             if (toEnd) ReaderState.para = maxOf(0, ReaderState.paragraphs.size - 1)
             ReaderState.notifyChanged()
@@ -217,7 +266,7 @@ class ReaderService : Service() {
             return
         }
         if (ReaderState.chapter + 1 >= ReaderState.chapterCount()) { stopAll(); return }
-        gen++
+        halt()
         ReaderState.goChapter(this, ReaderState.chapter + 1, 0) { if (wantPlaying) speakCurrent() }
     }
 
@@ -292,7 +341,7 @@ class ReaderService : Service() {
                     when (change) {
                         AudioManager.AUDIOFOCUS_LOSS -> pause()
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (wantPlaying) { resumeAfterFocus = true; pauseKeepFocus() }
-                        AudioManager.AUDIOFOCUS_GAIN -> if (resumeAfterFocus) { resumeAfterFocus = false; if (ttsReady) play() }
+                        AudioManager.AUDIOFOCUS_GAIN -> if (resumeAfterFocus) { resumeAfterFocus = false; if (canSpeak()) play() }
                     }
                 }
             }
@@ -303,8 +352,7 @@ class ReaderService : Service() {
 
     private fun pauseKeepFocus() {
         wantPlaying = false
-        gen++
-        tts?.stop()
+        halt()
         ReaderState.speaking = false
         ReaderState.notifyChanged()
         updateNotification()
