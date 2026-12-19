@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Toca" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#4FD8DB</item>
+        <item name="colorOnPrimary">#003737</item>
+        <item name="colorPrimaryContainer">#004F51</item>
+        <item name="colorOnPrimaryContainer">#9CF1F3</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Toca</string>
+
+    <string name="tab_songs">Músicas</string>
+    <string name="tab_albums">Álbuns</string>
+    <string name="tab_folders">Pastas</string>
+    <string name="tab_videos">Vídeos</string>
+
+    <string name="search">Buscar</string>
+    <string name="search_hint">Buscar por título, artista ou álbum</string>
+    <string name="open_files">Abrir arquivos…</string>
+    <string name="refresh">Atualizar biblioteca</string>
+    <string name="back">Voltar</string>
+    <string name="play_all">Tocar tudo</string>
+    <string name="shuffle_all">Aleatório</string>
+
+    <string name="various_artists">Vários artistas</string>
+    <string name="unknown_artist">Artista desconhecido</string>
+    <string name="unknown_album">Álbum desconhecido</string>
+    <string name="unknown_folder">Outros</string>
+    <string name="now_playing_suffix">tocando agora</string>
+
+    <string name="empty_no_permission">Para listar suas músicas e vídeos, o Toca precisa de acesso aos arquivos de mídia do aparelho.</string>
+    <string name="empty_none">Nenhuma mídia encontrada neste aparelho. Se você acabou de copiar arquivos, toque em Atualizar. Você também pode escolher os arquivos manualmente.</string>
+    <string name="empty_search">Nada encontrado para essa busca.</string>
+    <string name="grant_access">Permitir acesso</string>
+    <string name="open_settings">Abrir configurações do app</string>
+    <string name="pick_files">Escolher arquivos</string>
+    <string name="refresh_short">Atualizar</string>
+    <string name="loading">Carregando…</string>
+    <string name="refreshing">Procurando arquivos novos…</string>
+    <string name="library_updated">Biblioteca atualizada</string>
+
+    <string name="now_playing">Tocando agora</string>
+    <string name="nothing_playing">Nada tocando</string>
+    <string name="cd_cover">Capa</string>
+    <string name="cd_video">Vídeo</string>
+    <string name="cd_play">Tocar</string>
+    <string name="cd_pause">Pausar</string>
+    <string name="cd_next">Próxima faixa</string>
+    <string name="cd_previous">Faixa anterior</string>
+    <string name="cd_back10">Voltar 10 segundos</string>
+    <string name="cd_forward10">Avançar 10 segundos</string>
+    <string name="cd_open_player">Abrir player</string>
+    <string name="cd_seek">Posição da faixa</string>
+    <string name="back10_label">−10 s</string>
+    <string name="forward10_label">+10 s</string>
+
+    <string name="mini_open">Tocando: %1$s. Toque para abrir o player</string>
+    <string name="mini_open_artist">Tocando: %1$s, de %2$s. Toque para abrir o player</string>
+
+    <string name="shuffle_on">Aleatório: ligado</string>
+    <string name="shuffle_off">Aleatório: desligado</string>
+    <string name="repeat_off">Repetir: desligado</string>
+    <string name="repeat_all">Repetir: todas</string>
+    <string name="repeat_one">Repetir: uma faixa</string>
+    <string name="speed_fmt">Velocidade: %1$s×</string>
+    <string name="speed_cd">Velocidade de reprodução %1$s vezes. Toque para mudar</string>
+    <string name="sleep_off">Timer: desligado</string>
+    <string name="sleep_min_fmt">Timer: %1$d min</string>
+    <string name="sleep_end_track">Timer: fim da faixa</string>
+    <string name="sleep_title">Desligar a música em…</string>
+    <string name="sleep_cancel">Desativar timer</string>
+    <string name="sleep_15">15 minutos</string>
+    <string name="sleep_30">30 minutos</string>
+    <string name="sleep_45">45 minutos</string>
+    <string name="sleep_60">60 minutos</string>
+    <string name="sleep_90">90 minutos</string>
+    <string name="sleep_end">Quando a faixa atual terminar</string>
+    <string name="sleep_set_toast">Timer ativado</string>
+    <string name="sleep_cleared_toast">Timer desativado</string>
+
+    <string name="skip_unsupported">Não consegui tocar esse arquivo. Pulando para o próximo.</string>
+    <string name="cannot_play">Não consegui tocar esse arquivo.</string>
+
+    <plurals name="n_songs">
+        <item quantity="one">%d faixa</item>
+        <item quantity="other">%d faixas</item>
+    </plurals>
+    <plurals name="n_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+    <plurals name="n_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="n_seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+    <string name="and_join">%1$s e %2$s</string>
+    <string name="time_of_fmt">%1$s de %2$s</string>
+    <string name="open_link">Abrir link do PeerTube…</string>
+    <string name="link_title">Abrir link de vídeo</string>
+    <string name="link_hint">Cole o link do vídeo do PeerTube</string>
+    <string name="link_open">Abrir</string>
+    <string name="link_cancel">Cancelar</string>
+    <string name="link_invalid">Não reconheci esse link. Use um link de vídeo de uma instância PeerTube.</string>
+    <string name="link_loading">Buscando o vídeo…</string>
+    <string name="link_failed">Não consegui abrir o vídeo do PeerTube. Ele pode ser privado, ter sido removido ou o servidor está fora do ar.</string>
+    <string name="link_youtube_unsupported">Links do YouTube não são suportados.</string>
+    <string name="youtube_title">YouTube</string>
+    <string name="youtube_close">Fechar</string>
+    <string name="open_download">Baixar de um link (yt-dlp)…</string>
+    <string name="dl_title">Baixar de um link</string>
+    <string name="dl_url_hint">Link do vídeo ou áudio</string>
+    <string name="dl_as">Baixar como</string>
+    <string name="dl_audio">Só o áudio</string>
+    <string name="dl_video">Vídeo</string>
+    <string name="dl_format">Formato do áudio</string>
+    <string name="dl_playlist">Baixar a playlist inteira, se o link for de uma</string>
+    <string name="dl_start">Baixar</string>
+    <string name="dl_cancel">Cancelar download</string>
+    <string name="dl_update">Atualizar o yt-dlp</string>
+    <string name="dl_note">Os arquivos vão para Música/Toca ou Filmes/Toca e aparecem na biblioteca. Baixe só o que você tem direito de baixar. Links do YouTube não são suportados.</string>
+    <string name="dl_idle">Pronto para baixar.</string>
+    <string name="dl_bad_url">Isso não parece um link. Cole o endereço completo, começando com http ou https.</string>
+    <string name="dl_youtube">Links do YouTube não são suportados.</string>
+    <string name="dl_preparing">Preparando o yt-dlp… (na primeira vez demora um pouco)</string>
+    <string name="dl_downloading">Baixando… %1$d%%</string>
+    <string name="dl_converting">Processando o arquivo…</string>
+    <string name="dl_saving">Salvando na biblioteca…</string>
+    <string name="dl_done">Concluído: %1$d arquivo(s) salvo(s).</string>
+    <string name="dl_cancelled">Download cancelado.</string>
+    <string name="dl_failed">Falhou: %1$s</string>
+    <string name="dl_updating">Atualizando o yt-dlp…</string>
+    <string name="dl_updated">yt-dlp atualizado.</string>
+    <string name="dl_notif_channel">Downloads</string>
+    <string name="dl_formats_flac">FLAC (sem perdas)</string>
+    <string name="dl_formats_mp3">MP3</string>
+    <string name="dl_formats_opus">Opus</string>
+    <string name="dl_formats_best">Original (sem converter)</string>
+</resources>
